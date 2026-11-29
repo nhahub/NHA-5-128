@@ -41,7 +41,6 @@ const USER_STORAGE_KEYS = [
   "authUser",
 ];
 
-const ORDERS_STORAGE_KEY = "savoraOrders";
 const ORDERS_CHANGE_EVENT = "savoraOrdersChange";
 const AUTH_CHANGE_EVENT = "savora-auth-change";
 
@@ -53,6 +52,43 @@ const deriveNameFromEmail = (email = "") => {
     .split(/\s+/)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
+};
+
+const readActiveUserObject = () => {
+  if (typeof window === "undefined") return null;
+
+  for (const key of USER_STORAGE_KEYS) {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw || raw === "null" || raw === "undefined") continue;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+        const userObj =
+          parsed.user && typeof parsed.user === "object" ? parsed.user : parsed;
+        if (
+          userObj.email ||
+          userObj.id ||
+          userObj._id ||
+          userObj.uid ||
+          userObj.name ||
+          userObj.fullName
+        ) {
+          return userObj;
+        }
+      }
+    } catch {
+      // ignore parse errors
+    }
+  }
+
+  return null;
+};
+
+const getUserOrderKey = (user) => {
+  if (!user) return "guest";
+  const rawId =
+    user.email || user.id || user._id || user.uid || user.phone || user.fullName || "guest";
+  return encodeURIComponent(String(rawId).trim().toLowerCase());
 };
 
 const hasStoredUserSession = () => {
@@ -171,6 +207,7 @@ const persistUserSession = ({ email, name, deliveryName }) => {
     window.dispatchEvent(
       new CustomEvent(AUTH_CHANGE_EVENT, { detail: userSession })
     );
+    window.dispatchEvent(new Event("savoraAuthChange"));
     window.dispatchEvent(new Event("storage"));
   } catch {
     // Ignore storage quota or restricted mode errors
@@ -179,16 +216,31 @@ const persistUserSession = ({ email, name, deliveryName }) => {
   return userSession;
 };
 
-const persistOrderSnapshot = (snapshot) => {
+const persistOrderSnapshot = (snapshot, explicitUser = null) => {
   if (typeof window === "undefined" || !snapshot) return;
 
   try {
-    const rawOrders = window.localStorage.getItem(ORDERS_STORAGE_KEY);
+    const activeUser = explicitUser || readActiveUserObject();
+    const userKey = getUserOrderKey(activeUser);
+    const perUserStorageKey = `savoraOrders_${userKey}`;
+    const createdTimestamp =
+      typeof snapshot.createdAt === "number"
+        ? snapshot.createdAt
+        : Date.parse(snapshot.createdAt) || Date.now();
+
+    const normalizedSnapshot = {
+      ...snapshot,
+      createdAt: createdTimestamp,
+      userEmail: activeUser?.email || snapshot.userEmail || "",
+      userId: activeUser?.id || activeUser?._id || activeUser?.uid || snapshot.userId || "",
+    };
+
+    const rawOrders = window.localStorage.getItem(perUserStorageKey);
     const parsedOrders = rawOrders ? JSON.parse(rawOrders) : [];
     const currentOrders = Array.isArray(parsedOrders) ? parsedOrders : [];
-    const nextOrders = [snapshot, ...currentOrders];
+    const nextOrders = [normalizedSnapshot, ...currentOrders];
 
-    window.localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(nextOrders));
+    window.localStorage.setItem(perUserStorageKey, JSON.stringify(nextOrders));
 
     const rawUser = window.localStorage.getItem("savoraUser");
     if (rawUser) {
@@ -204,6 +256,7 @@ const persistOrderSnapshot = (snapshot) => {
     window.dispatchEvent(
       new CustomEvent(ORDERS_CHANGE_EVENT, { detail: nextOrders })
     );
+    window.dispatchEvent(new Event(ORDERS_CHANGE_EVENT));
   } catch {
     // Ignore storage quota or restricted mode errors
   }
@@ -281,13 +334,14 @@ export default function CartPage({
     }
   };
 
-  const finalizeOrder = () => {
+  const finalizeOrder = (explicitUser = null) => {
     const orderNumber = `#SAV-${Math.floor(1000 + Math.random() * 9000)}`;
+    const nowTs = Date.now();
     const snapshot = {
       orderNumber,
       status: "Preparing & On the way",
       estimatedDelivery: "30 - 40 mins",
-      createdAt: new Date().toISOString(),
+      createdAt: nowTs,
       deliveryInfo: {
         fullName: deliveryForm.fullName.trim(),
         phone: deliveryForm.phone.trim(),
@@ -306,7 +360,7 @@ export default function CartPage({
         paymentMethod === "card" ? "Credit / Debit Card" : "Cash on Delivery",
     };
 
-    persistOrderSnapshot(snapshot);
+    persistOrderSnapshot(snapshot, explicitUser);
     onProceedToCheckout?.(snapshot);
     setConfirmedOrder(snapshot);
     setShowSignInModal(false);
@@ -352,7 +406,7 @@ export default function CartPage({
     });
 
     onAuthSuccess?.(sessionUser);
-    finalizeOrder();
+    finalizeOrder(sessionUser);
   };
 
   const handleSignUpClick = (e) => {

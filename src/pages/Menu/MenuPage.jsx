@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import api from '../../helpers/api';
+import { MENU_ITEMS } from '../../data/menuData';
 import ProductCard from '../../components/ProductCard';
 import { addToCart } from '../../redux/cartSlice';
 
@@ -24,8 +25,9 @@ const reviewsToNumber = (r) => {
 const MenuPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const initialItems = Array.isArray(MENU_ITEMS) ? MENU_ITEMS : [];
+  const [products, setProducts] = useState(initialItems);
+  const [loading, setLoading] = useState(initialItems.length === 0);
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchInput, setSearchInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -33,20 +35,27 @@ const MenuPage = () => {
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE_COUNT);
 
   useEffect(() => {
+    let active = true;
     api
       .get('/menu')
       .then((response) => {
         const list = Array.isArray(response.data)
           ? response.data
           : response.data?.data || response.data?.menu || response.data?.products || [];
-        setProducts(Array.isArray(list) ? list : []);
-        setLoading(false);
+        if (active && Array.isArray(list) && list.length > 0) {
+          setProducts(list);
+        }
       })
-      .catch((error) => {
-        console.error('Error fetching products:', error);
-        setProducts([]);
-        setLoading(false);
+      .catch(() => {
+        // Keep MENU_ITEMS if backend is offline
+      })
+      .finally(() => {
+        if (active) setLoading(false);
       });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {

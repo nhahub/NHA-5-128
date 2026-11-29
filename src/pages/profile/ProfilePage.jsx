@@ -22,6 +22,8 @@ import {
   Clock,
 } from "lucide-react";
 
+const ORDER_EXPIRY_MS = 30 * 60 * 1000; // 30 minutes
+
 const DEFAULT_FAVORITES = [
   {
     id: "classic-beef-burger",
@@ -52,6 +54,7 @@ const getInitialProfile = () => {
     const parts = fullName.trim().split(/\s+/);
 
     return {
+      id: saved.id || saved.uid || "",
       fullName,
       firstName: saved.firstName || parts[0] || "",
       lastName: saved.lastName || parts.slice(1).join(" ") || "",
@@ -62,10 +65,67 @@ const getInitialProfile = () => {
       address: saved.address || "",
       avatar: saved.avatar || "",
       password: saved.password || "",
+      favorites: Array.isArray(saved.favorites) ? saved.favorites : undefined,
+      orders: Array.isArray(saved.orders) ? saved.orders : undefined,
     };
   } catch {
     return null;
   }
+};
+
+const getUserKey = (user) => {
+  if (!user) return "guest";
+  const rawId =
+    user.email || user.id || user.uid || user.phone || user.fullName || "guest";
+  return encodeURIComponent(String(rawId).trim().toLowerCase());
+};
+
+const getOrderTimestamp = (order) => {
+  if (!order || typeof order !== "object") return null;
+  const raw =
+    order.createdAt ?? order.timestamp ?? order.placedAt ?? order.date ?? null;
+  if (!raw) return null;
+  const ts = typeof raw === "number" ? raw : Date.parse(raw);
+  return Number.isFinite(ts) ? ts : null;
+};
+
+const isOrderExpired = (order, now = Date.now()) => {
+  const ts = getOrderTimestamp(order);
+  if (!ts) return false;
+  return now - ts >= ORDER_EXPIRY_MS;
+};
+
+const getRemainingMinutes = (order, now = Date.now()) => {
+  const ts = getOrderTimestamp(order);
+  if (!ts) return 30;
+  const remainingMs = ORDER_EXPIRY_MS - (now - ts);
+  return Math.max(1, Math.ceil(remainingMs / 60000));
+};
+
+const orderBelongsToUser = (order, user) => {
+  if (!order || typeof order !== "object" || !user) return false;
+
+  const currentEmail = String(user.email || "").trim().toLowerCase();
+  const currentId = String(user.id || user.uid || "").trim().toLowerCase();
+
+  const orderEmail = String(
+    order.userEmail ||
+      order.customerEmail ||
+      order.email ||
+      order.deliveryInfo?.email ||
+      ""
+  )
+    .trim()
+    .toLowerCase();
+
+  const orderUserId = String(order.userId || order.uid || "")
+    .trim()
+    .toLowerCase();
+
+  if (orderEmail && currentEmail) return orderEmail === currentEmail;
+  if (orderUserId && currentId) return orderUserId === currentId;
+
+  return false;
 };
 
 const getSavedFavorites = () => {
@@ -90,20 +150,52 @@ const getSavedFavorites = () => {
   }
 };
 
-const getSavedOrders = () => {
+const getSavedOrders = (currentUser = getInitialProfile()) => {
+  if (!currentUser) return [];
+
+  const now = Date.now();
+  const userKey = getUserKey(currentUser);
+  const perUserStorageKey = `savoraOrders_${userKey}`;
+
   try {
-    const rawOrders = localStorage.getItem("savoraOrders");
-    if (rawOrders) {
-      const parsed = JSON.parse(rawOrders);
-      if (Array.isArray(parsed)) return parsed;
+    let rawOrders = [];
+
+    const dedicatedRaw = localStorage.getItem(perUserStorageKey);
+    if (dedicatedRaw !== null) {
+      const parsedDedicated = JSON.parse(dedicatedRaw);
+      if (Array.isArray(parsedDedicated)) {
+        rawOrders = parsedDedicated;
+      }
+    } else if (Array.isArray(currentUser.orders)) {
+      rawOrders = currentUser.orders.filter((ord) =>
+        orderBelongsToUser(ord, currentUser)
+      );
+    } else {
+      const globalRaw = localStorage.getItem("savoraOrders");
+      if (globalRaw) {
+        const parsedGlobal = JSON.parse(globalRaw);
+        if (Array.isArray(parsedGlobal)) {
+          rawOrders = parsedGlobal.filter((ord) =>
+            orderBelongsToUser(ord, currentUser)
+          );
+        }
+      }
     }
 
-    const savedUser = JSON.parse(localStorage.getItem("savoraUser") || "null");
-    if (Array.isArray(savedUser?.orders)) {
-      return savedUser.orders;
-    }
+    const activeOrders = rawOrders
+      .filter((ord) => ord && typeof ord === "object")
+      .map((ord) => {
+        const ts = getOrderTimestamp(ord) || now;
+        return {
+          ...ord,
+          createdAt: ts,
+          userEmail: ord.userEmail || currentUser.email || "",
+        };
+      })
+      .filter((ord) => !isOrderExpired(ord, now));
 
-    return [];
+    localStorage.setItem(perUserStorageKey, JSON.stringify(activeOrders));
+    return activeOrders;
   } catch {
     return [];
   }
@@ -118,7 +210,8 @@ export default function ProfilePage() {
   const [savedNotice, setSavedNotice] = useState(false);
   const [formData, setFormData] = useState(getInitialProfile);
   const [favorites, setFavorites] = useState(getSavedFavorites);
-  const [orders, setOrders] = useState(getSavedOrders);
+  const [orders, setOrders] = useState(() => getSavedOrders(getInitialProfile()));
+  const [, setClockTick] = useState(0);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -150,44 +243,40 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    const syncProfile = () => {
-      const latest = getInitialProfile();
+    const syncAll = () => {
+      const latestUser = getInitialProfile();
 
-      if (!latest) {
+      if (!latestUser) {
+        setFormData(null);
+        setOrders([]);
         navigate("/signin");
-      } else {
-        setFormData(latest);
+        return;
       }
-    };
 
-    const syncFavorites = () => {
+      setFormData(latestUser);
       setFavorites(getSavedFavorites());
+      setOrders(getSavedOrders(latestUser));
+      setClockTick((t) => t + 1);
     };
 
-    const syncOrders = () => {
-      setOrders(getSavedOrders());
-    };
+    syncAll();
 
-    if (!formData) {
-      navigate("/signin");
-    }
+    // Re-evaluate every minute so orders automatically disappear after 30 minutes
+    const intervalId = setInterval(syncAll, 60000);
 
-    window.addEventListener("storage", syncProfile);
-    window.addEventListener("storage", syncFavorites);
-    window.addEventListener("storage", syncOrders);
-    window.addEventListener("savoraAuthChange", syncProfile);
-    window.addEventListener("savoraFavoritesChange", syncFavorites);
-    window.addEventListener("savoraOrdersChange", syncOrders);
+    window.addEventListener("storage", syncAll);
+    window.addEventListener("savoraAuthChange", syncAll);
+    window.addEventListener("savoraFavoritesChange", syncAll);
+    window.addEventListener("savoraOrdersChange", syncAll);
 
     return () => {
-      window.removeEventListener("storage", syncProfile);
-      window.removeEventListener("storage", syncFavorites);
-      window.removeEventListener("storage", syncOrders);
-      window.removeEventListener("savoraAuthChange", syncProfile);
-      window.removeEventListener("savoraFavoritesChange", syncFavorites);
-      window.removeEventListener("savoraOrdersChange", syncOrders);
+      clearInterval(intervalId);
+      window.removeEventListener("storage", syncAll);
+      window.removeEventListener("savoraAuthChange", syncAll);
+      window.removeEventListener("savoraFavoritesChange", syncAll);
+      window.removeEventListener("savoraOrdersChange", syncAll);
     };
-  }, [navigate, formData]);
+  }, [navigate]);
 
   if (!formData) return null;
 
@@ -221,6 +310,7 @@ export default function ProfilePage() {
     localStorage.setItem("savoraUser", JSON.stringify(updatedUser));
 
     setFormData(updatedUser);
+    setOrders(getSavedOrders(updatedUser));
 
     window.dispatchEvent(new Event("savoraAuthChange"));
 
@@ -243,6 +333,7 @@ export default function ProfilePage() {
 
   const handleLogout = () => {
     localStorage.removeItem("savoraUser");
+    setOrders([]);
 
     window.dispatchEvent(new Event("savoraAuthChange"));
 
@@ -282,6 +373,7 @@ export default function ProfilePage() {
           : [...existingCart, payload];
         localStorage.setItem("savoraCart", JSON.stringify(updatedCart));
       } catch {
+        // ignore storage errors
       }
     }
 
@@ -610,7 +702,7 @@ export default function ProfilePage() {
                     My Orders
                   </h1>
                   <p className="mt-1 font-dmsans text-sm text-[#7A7169]">
-                    Track your active deliveries and view order details.
+                    Active orders stay visible for 30 minutes until delivered.
                   </p>
                 </div>
 
@@ -627,10 +719,10 @@ export default function ProfilePage() {
                 <div className="py-16 text-center">
                   <Package size={40} className="mx-auto text-[#D5C9BC] mb-3" />
                   <h2 className="font-playfair font-bold text-xl text-[#1E1E1E]">
-                    No orders yet
+                    No active orders
                   </h2>
                   <p className="mt-1.5 font-dmsans text-sm text-[#7A7169]">
-                    Once you place an order, you can track its live arrival time here.
+                    Orders appear here for 30 minutes after placement and disappear once delivered.
                   </p>
                   <button
                     type="button"
@@ -642,75 +734,79 @@ export default function ProfilePage() {
                 </div>
               ) : (
                 <div className="mt-7 space-y-5 text-left">
-                  {orders.map((order, index) => (
-                    <div
-                      key={order.orderNumber || index}
-                      className="rounded-2xl border border-[#EFE3D5] bg-[#FAF8F3] p-5 space-y-4"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFE3D5]">
-                        <div>
-                          <div className="flex items-center gap-2.5">
-                            <span className="font-playfair font-bold text-lg text-[#1E1E1E]">
-                              {order.orderNumber || `#SAV-${1000 + index}`}
-                            </span>
-                            <span className="rounded-full bg-[#FCE7DC] text-[#E35922] px-3 py-0.5 text-xs font-dmsans font-bold">
-                              Preparing &amp; On the way
-                            </span>
-                          </div>
+                  {orders.map((order, index) => {
+                    const remainingMins = getRemainingMinutes(order);
 
-                          {order.deliveryInfo?.address && (
-                            <p className="mt-1 font-dmsans text-xs text-[#7A7169] flex items-center gap-1">
-                              <MapPin size={13} className="text-[#E35922] shrink-0" />
-                              <span>{order.deliveryInfo.address}</span>
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#EFE3D5] px-3.5 py-2">
-                          <Clock size={16} className="text-[#E35922]" />
+                    return (
+                      <div
+                        key={order.orderNumber || order.id || index}
+                        className="rounded-2xl border border-[#EFE3D5] bg-[#FAF8F3] p-5 space-y-4"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFE3D5]">
                           <div>
-                            <p className="text-[11px] font-dmsans text-[#7A7169] leading-none">
-                              Estimated Arrival
-                            </p>
-                            <p className="text-sm font-dmsans font-bold text-[#1E1E1E] mt-1 leading-none">
-                              {order.estimatedDelivery || "30 - 40 mins"}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      {Array.isArray(order.items) && order.items.length > 0 && (
-                        <div className="space-y-2">
-                          {order.items.map((item, idx) => (
-                            <div
-                              key={item.id || idx}
-                              className="flex items-center justify-between text-sm font-dmsans text-[#333333]"
-                            >
-                              <span>
-                                <strong>{item.quantity}x</strong> {item.name}
+                            <div className="flex items-center gap-2.5">
+                              <span className="font-playfair font-bold text-lg text-[#1E1E1E]">
+                                {order.orderNumber || `#SAV-${1000 + index}`}
                               </span>
-                              <span className="font-semibold text-[#1E1E1E]">
-                                ${item.lineTotal}
+                              <span className="rounded-full bg-[#FCE7DC] text-[#E35922] px-3 py-0.5 text-xs font-dmsans font-bold">
+                                Preparing &amp; On the way
                               </span>
                             </div>
-                          ))}
+
+                            {order.deliveryInfo?.address && (
+                              <p className="mt-1 font-dmsans text-xs text-[#7A7169] flex items-center gap-1">
+                                <MapPin size={13} className="text-[#E35922] shrink-0" />
+                                <span>{order.deliveryInfo.address}</span>
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="inline-flex items-center gap-2 rounded-xl bg-white border border-[#EFE3D5] px-3.5 py-2">
+                            <Clock size={16} className="text-[#E35922]" />
+                            <div>
+                              <p className="text-[11px] font-dmsans text-[#7A7169] leading-none">
+                                Delivery Window
+                              </p>
+                              <p className="text-sm font-dmsans font-bold text-[#1E1E1E] mt-1 leading-none">
+                                ~{remainingMins} {remainingMins === 1 ? "min" : "mins"} left
+                              </p>
+                            </div>
+                          </div>
                         </div>
-                      )}
 
-                      <div className="pt-3 border-t border-[#EFE3D5] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-dmsans">
-                        <span className="text-[#7A7169]">
-                          Payment:{" "}
-                          <strong className="text-[#1E1E1E]">
-                            {order.paymentMethodLabel || "Credit / Debit Card"}
-                          </strong>
-                        </span>
+                        {Array.isArray(order.items) && order.items.length > 0 && (
+                          <div className="space-y-2">
+                            {order.items.map((item, idx) => (
+                              <div
+                                key={item.id || idx}
+                                className="flex items-center justify-between text-sm font-dmsans text-[#333333]"
+                              >
+                                <span>
+                                  <strong>{item.quantity}x</strong> {item.name}
+                                </span>
+                                <span className="font-semibold text-[#1E1E1E]">
+                                  ${item.lineTotal}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
 
-                        <span className="text-sm font-bold text-[#E35922]">
-                          Total Paid: ${order.totalPaid || "0.00"}
-                        </span>
+                        <div className="pt-3 border-t border-[#EFE3D5] flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-dmsans">
+                          <span className="text-[#7A7169]">
+                            Payment:{" "}
+                            <strong className="text-[#1E1E1E]">
+                              {order.paymentMethodLabel || "Credit / Debit Card"}
+                            </strong>
+                          </span>
+
+                          <span className="text-sm font-bold text-[#E35922]">
+                            Total Paid: ${order.totalPaid || "0.00"}
+                          </span>
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </>
@@ -823,10 +919,9 @@ export default function ProfilePage() {
                             type="button"
                             onClick={() => handleRemoveFavorite(item.id)}
                             aria-label={`Remove ${dishName} from favorites`}
-                            className="h-10 px-3 rounded-xl bg-white hover:bg-red-50 text-[#525252] hover:text-[#C81E1E] border border-[#E5DDD3] font-dmsans text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            className="h-10 px-3 rounded-xl bg-white hover:bg-red-50 text-[#525252] hover:text-[#C81E1E] border border-[#E5DDD3] font-dmsans text-xs font-semibold inline-flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Trash2 size={14} />
-                            <span>Remove</span>
                           </button>
                         </div>
                       </div>
@@ -835,14 +930,27 @@ export default function ProfilePage() {
                 </div>
               )}
             </>
+          ) : activeTab === "addresses" ? (
+            <div>
+              <h1 className="font-playfair font-bold text-2xl sm:text-3xl text-[#1E1E1E] pb-6 border-b border-[#EFE3D5]">
+                Saved Addresses
+              </h1>
+              <div className="mt-6 rounded-2xl border border-[#EFE3D5] bg-[#FAF8F3] p-5 text-left">
+                <p className="font-dmsans text-xs font-semibold text-[#7A7169]">
+                  Primary Delivery Address
+                </p>
+                <p className="mt-1 font-dmsans text-sm font-bold text-[#1E1E1E]">
+                  {formData.address || "No delivery address saved yet."}
+                </p>
+              </div>
+            </div>
           ) : (
-            <div className="py-16 text-center">
-              <h2 className="font-playfair font-bold text-2xl text-[#1E1E1E] capitalize">
-                {menuItems.find((i) => i.id === activeTab)?.label}
-              </h2>
-
-              <p className="mt-2 font-dmsans text-sm text-[#7A7169]">
-                No items available in this section yet.
+            <div>
+              <h1 className="font-playfair font-bold text-2xl sm:text-3xl text-[#1E1E1E] pb-6 border-b border-[#EFE3D5]">
+                Payment Methods
+              </h1>
+              <p className="mt-6 font-dmsans text-sm text-[#7A7169] text-left">
+                Your preferred payment method is selected during checkout.
               </p>
             </div>
           )}
