@@ -1,26 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { Search, ShoppingCart, Menu, X, User } from 'lucide-react';
 import { selectCartItems } from '../redux/cartSelectors';
 import SavoraLogo from '../assets/icons/SavoraLogo.svg';
 
-export default function Navbar({
-  cartCount: propCartCount,
-  onOpenSignIn,
-  user: propUser,
-}) {
+export default function Navbar({ cartCount: propCartCount, user: propUser }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
-  const reduxItems = useSelector((state) => {
-    try {
-      return selectCartItems(state) || [];
-    } catch {
-      return state?.cart?.items || [];
-    }
-  });
+  const reduxItems = useSelector((state) => selectCartItems(state) || []);
 
   const reduxAuthUser = useSelector(
     (state) => state?.auth?.user || state?.user?.user || null
@@ -33,12 +24,8 @@ export default function Navbar({
   );
 
   const storedUser = (() => {
-    if (typeof window === 'undefined') return null;
     try {
-      const raw =
-        localStorage.getItem('savoraUser') ||
-        localStorage.getItem('user') ||
-        localStorage.getItem('currentUser');
+      const raw = localStorage.getItem('savoraUser');
       return raw ? JSON.parse(raw) : null;
     } catch {
       return null;
@@ -64,17 +51,12 @@ export default function Navbar({
       setIsScrolled(window.scrollY > 12);
     };
 
-    handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const handleSignInClick = () => {
-    if (typeof onOpenSignIn === 'function') {
-      onOpenSignIn();
-    } else {
-      navigate('/signin');
-    }
+    navigate('/signin');
   };
 
   const navLinks = [
@@ -84,6 +66,13 @@ export default function Navbar({
     { name: 'About Us', path: '/aboutUs' },
     { name: 'Contact', path: '/contact' },
   ];
+
+  const isPathActive = (path) => {
+    if (path === '/') {
+      return pathname === '/' || pathname === '/home';
+    }
+    return pathname === path;
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full pt-7 px-4">
@@ -105,20 +94,23 @@ export default function Navbar({
 
         {/* Desktop Links - Centered */}
         <ul className="hidden md:flex items-center justify-center gap-8 lg:gap-10 font-sans text-[17px] font-medium">
-          {navLinks.map((link) => (
-            <li key={link.path}>
-              <NavLink
-                to={link.path}
-                className={({ isActive }) =>
-                  isActive
-                    ? 'text-savora-orange font-semibold transition-colors'
-                    : 'text-savora-gray-text hover:text-savora-orange transition-colors'
-                }
-              >
-                {link.name}
-              </NavLink>
-            </li>
-          ))}
+          {navLinks.map((link) => {
+            const active = isPathActive(link.path);
+            return (
+              <li key={link.path}>
+                <Link
+                  to={link.path}
+                  className={
+                    active
+                      ? 'text-savora-orange font-semibold transition-colors'
+                      : 'text-savora-gray-text hover:text-savora-orange transition-colors'
+                  }
+                >
+                  {link.name}
+                </Link>
+              </li>
+            );
+          })}
         </ul>
 
         {/* Right Actions: Search, Cart, Sign In / Profile */}
@@ -146,19 +138,17 @@ export default function Navbar({
           </Link>
 
           {isLoggedIn ? (
-            <NavLink
+            <Link
               to="/profile"
-              className={({ isActive }) =>
-                `hidden sm:inline-flex items-center gap-2 font-sans font-medium text-[15px] px-5 py-2.5 rounded-full transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-savora-orange text-white shadow-sm'
-                    : 'bg-[#F7F3E8] hover:bg-savora-orange text-savora-black hover:text-white border border-savora-orange/30'
-                }`
-              }
+              className={`hidden sm:inline-flex items-center gap-2 font-sans font-medium text-[15px] px-5 py-2.5 rounded-full transition-all cursor-pointer ${
+                isPathActive('/profile')
+                  ? 'bg-savora-orange text-white shadow-sm'
+                  : 'bg-[#F7F3E8] hover:bg-savora-orange text-savora-black hover:text-white border border-savora-orange/30'
+              }`}
             >
               <User size={17} strokeWidth={2.2} />
               <span className="max-w-[120px] truncate">{profileLabel}</span>
-            </NavLink>
+            </Link>
           ) : (
             <button
               type="button"
@@ -183,20 +173,23 @@ export default function Navbar({
         {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
           <div className="absolute top-[106px] left-0 right-0 bg-white rounded-3xl shadow-xl p-6 flex flex-col gap-4 md:hidden z-50">
-            {navLinks.map((link) => (
-              <NavLink
-                key={link.path}
-                to={link.path}
-                onClick={() => setIsMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  isActive
-                    ? 'text-savora-orange font-semibold text-lg'
-                    : 'text-savora-gray-text font-medium text-lg'
-                }
-              >
-                {link.name}
-              </NavLink>
-            ))}
+            {navLinks.map((link) => {
+              const active = isPathActive(link.path);
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className={
+                    active
+                      ? 'text-savora-orange font-semibold text-lg'
+                      : 'text-savora-gray-text font-medium text-lg'
+                  }
+                >
+                  {link.name}
+                </Link>
+              );
+            })}
 
             {isLoggedIn ? (
               <Link
