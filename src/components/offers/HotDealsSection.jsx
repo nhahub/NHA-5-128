@@ -184,8 +184,8 @@ export default function HotDealsSection({ onAddToCart }) {
 
   return (
     <section className="space-y-[20px]">
-      <div className="mb-[32px] flex flex-col gap-[16px] lg:flex-row lg:items-center lg:justify-between">
-        <h2 className="font-['Playfair_Display'] text-2xl font-bold leading-none text-[#1E1E1E] sm:text-[38px]">
+      <div className="mb-6 sm:mb-[32px] flex flex-col gap-[14px] sm:gap-[16px] lg:flex-row lg:items-center lg:justify-between">
+        <h2 className="font-['Playfair_Display'] text-[26px] sm:text-[38px] font-bold leading-tight sm:leading-none text-[#1E1E1E]">
           Hot Deals &amp; Combos
         </h2>
 
@@ -197,7 +197,7 @@ export default function HotDealsSection({ onAddToCart }) {
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`inline-flex items-center gap-[6px] rounded-full px-[16px] py-[6px] text-xs font-semibold transition cursor-pointer ${
+                className={`inline-flex items-center gap-[6px] rounded-full px-[12px] sm:px-[16px] py-[6px] text-xs font-semibold transition cursor-pointer ${
                   isActive
                     ? "bg-[#E35922] text-white shadow-2xs"
                     : "border border-[#EADBC8] bg-white text-[#4A443F] hover:border-[#E35922]/60 hover:text-[#E35922]"
@@ -216,7 +216,7 @@ export default function HotDealsSection({ onAddToCart }) {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-[188px] animate-pulse rounded-[16px] bg-[#F3EAE0]"
+              className="h-[172px] sm:h-[188px] animate-pulse rounded-[16px] bg-[#F3EAE0]"
             />
           ))}
         </div>
@@ -233,38 +233,38 @@ export default function HotDealsSection({ onAddToCart }) {
             return (
               <div
                 key={item.id}
-                className="flex h-[188px] w-full max-w-[408px] items-center gap-[16px] rounded-[16px] border border-[#EFE3D5] bg-[#FFFFFF] p-[16px] shadow-sm transition hover:border-[#E35922]/50"
+                className="flex min-h-[168px] sm:h-[188px] w-full max-w-full sm:max-w-[408px] items-center gap-3 sm:gap-[16px] rounded-[16px] border border-[#EFE3D5] bg-[#FFFFFF] p-3 sm:p-[16px] shadow-sm transition hover:border-[#E35922]/50"
               >
-                <div className="relative h-full w-[144px] shrink-0 overflow-hidden rounded-[12px]">
+                <div className="relative h-[142px] sm:h-full w-[114px] sm:w-[144px] shrink-0 overflow-hidden rounded-[12px]">
                   <img
                     src={item.image}
                     alt={item.name}
                     className="h-full w-full object-cover"
                   />
 
-                  <span className="pointer-events-none absolute top-0 left-0 z-20 inline-flex items-center justify-center rounded-tl-[12px] rounded-br-[8px] bg-[#C82311] px-[10px] py-[5px] text-[11px] font-bold leading-none whitespace-nowrap text-white">
+                  <span className="pointer-events-none absolute top-0 left-0 z-20 inline-flex items-center justify-center rounded-tl-[12px] rounded-br-[8px] bg-[#C82311] px-2 sm:px-[10px] py-[4px] sm:py-[5px] text-[10px] sm:text-[11px] font-bold leading-none whitespace-nowrap text-white">
                     {item.badgeText}
                   </span>
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col justify-center">
-                  <h3 className="line-clamp-2 font-['Playfair_Display'] text-[22px] font-bold leading-[1.15] text-[#1E1E1E] sm:text-[24px]">
+                  <h3 className="line-clamp-2 font-['Playfair_Display'] text-[18px] sm:text-[24px] font-bold leading-[1.15] text-[#1E1E1E]">
                     {item.name}
                   </h3>
 
-                  <p className="mt-[8px] text-sm font-medium text-[#7A7169] line-through">
+                  <p className="mt-1 sm:mt-[8px] text-xs sm:text-sm font-medium text-[#7A7169] line-through">
                     ${Number(item.price).toFixed(2)}
                   </p>
 
-                  <div className="mt-[12px] flex items-center gap-[18px]">
-                    <span className="text-[22px] font-extrabold leading-none text-[#E35922]">
+                  <div className="mt-2 sm:mt-[12px] flex items-center justify-between sm:justify-start gap-2 sm:gap-[18px]">
+                    <span className="text-[18px] sm:text-[22px] font-extrabold leading-none text-[#E35922] whitespace-nowrap">
                       ${Number(item.discountedPrice).toFixed(2)}
                     </span>
 
                     <button
                       type="button"
                       onClick={() => handleAdd(item)}
-                      className={`flex h-[36px] w-[79px] shrink-0 items-center justify-center rounded-[8px] border-2 text-sm font-semibold transition cursor-pointer ${
+                      className={`flex h-[34px] sm:h-[36px] w-[66px] sm:w-[79px] shrink-0 items-center justify-center rounded-[8px] border-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
                         isAdded
                           ? "border-green-600 bg-green-600 text-white"
                           : "border-[#E35922] bg-white text-[#E35922] hover:bg-[#E35922] hover:text-white"

@@ -162,13 +162,13 @@ export default function FlashSalesSection({
 
   return (
     <section className="space-y-[20px]">
-      <div className="mb-[32px] flex flex-wrap items-center justify-between gap-[12px]">
-        <h2 className="flex items-center gap-[6px] font-['Playfair_Display'] text-2xl font-bold leading-none text-[#1E1E1E] sm:text-[38px]">
+      <div className="mb-6 sm:mb-[32px] flex flex-wrap items-center justify-between gap-[12px]">
+        <h2 className="flex items-center gap-[6px] font-['Playfair_Display'] text-[24px] sm:text-[38px] font-bold leading-tight sm:leading-none text-[#1E1E1E]">
           <span>🔥</span>
           <span>Flash Sales: Happy Hour Deals</span>
         </h2>
 
-        <div className="inline-flex items-center gap-[6px] rounded-full bg-[#FCE8D8] px-[14px] py-[4px] text-xs font-semibold text-[#C85A28]">
+        <div className="inline-flex items-center gap-[6px] rounded-full bg-[#FCE8D8] px-[12px] sm:px-[14px] py-[4px] text-xs font-semibold text-[#C85A28]">
           <span>🕒</span>
           <span>
             Ends in {formatTwoDigits(timeLeft.hours)}h :{" "}
@@ -182,7 +182,7 @@ export default function FlashSalesSection({
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-[188px] animate-pulse rounded-[16px] bg-[#F3EAE0]"
+              className="h-[172px] sm:h-[188px] animate-pulse rounded-[16px] bg-[#F3EAE0]"
             />
           ))}
         </div>
@@ -198,38 +198,38 @@ export default function FlashSalesSection({
             return (
               <div
                 key={product.id}
-                className="flex h-[188px] w-full max-w-[408px] items-center gap-[16px] rounded-[16px] border border-[#EFE3D5] bg-[#FFFFFF] p-[16px] shadow-sm transition hover:border-[#E35922]/50"
+                className="flex min-h-[168px] sm:h-[188px] w-full max-w-full sm:max-w-[408px] items-center gap-3 sm:gap-[16px] rounded-[16px] border border-[#EFE3D5] bg-[#FFFFFF] p-3 sm:p-[16px] shadow-sm transition hover:border-[#E35922]/50"
               >
-                <div className="relative h-full w-[144px] shrink-0 overflow-hidden rounded-[12px]">
+                <div className="relative h-[142px] sm:h-full w-[114px] sm:w-[144px] shrink-0 overflow-hidden rounded-[12px]">
                   <img
                     src={product.image}
                     alt={product.name}
                     className="h-full w-full object-cover"
                   />
 
-                  <span className="pointer-events-none absolute top-0 left-0 z-20 inline-flex items-center justify-center rounded-tl-[12px] rounded-br-[8px] bg-[#C82311] px-[10px] py-[5px] text-[11px] font-bold leading-none whitespace-nowrap text-white">
+                  <span className="pointer-events-none absolute top-0 left-0 z-20 inline-flex items-center justify-center rounded-tl-[12px] rounded-br-[8px] bg-[#C82311] px-2 sm:px-[10px] py-[4px] sm:py-[5px] text-[10px] sm:text-[11px] font-bold leading-none whitespace-nowrap text-white">
                     {product.badgeText}
                   </span>
                 </div>
 
                 <div className="flex min-w-0 flex-1 flex-col justify-center">
-                  <h3 className="line-clamp-2 font-['Playfair_Display'] text-[22px] font-bold leading-[1.15] text-[#1E1E1E] sm:text-[24px]">
+                  <h3 className="line-clamp-2 font-['Playfair_Display'] text-[18px] sm:text-[24px] font-bold leading-[1.15] text-[#1E1E1E]">
                     {product.name}
                   </h3>
 
-                  <p className="mt-[8px] text-sm font-medium text-[#7A7169] line-through">
+                  <p className="mt-[6px] sm:mt-[8px] text-xs sm:text-sm font-medium text-[#7A7169] line-through">
                     ${Number(product.price).toFixed(2)}
                   </p>
 
-                  <div className="mt-[12px] flex items-center gap-[18px]">
-                    <span className="text-[22px] font-extrabold leading-none text-[#E35922]">
+                  <div className="mt-[10px] sm:mt-[12px] flex flex-wrap items-center gap-2.5 sm:gap-[18px]">
+                    <span className="text-[19px] sm:text-[22px] font-extrabold leading-none text-[#E35922]">
                       ${Number(product.discountedPrice).toFixed(2)}
                     </span>
 
                     <button
                       type="button"
                       onClick={() => handleAdd(product)}
-                      className={`flex h-[36px] w-[79px] shrink-0 items-center justify-center rounded-[8px] border-2 text-sm font-semibold transition cursor-pointer ${
+                      className={`flex h-[34px] sm:h-[36px] w-[70px] sm:w-[79px] shrink-0 items-center justify-center rounded-[8px] border-2 text-xs sm:text-sm font-semibold transition cursor-pointer ${
                         isAdded
                           ? "border-green-600 bg-green-600 text-white"
                           : "border-[#E35922] bg-white text-[#E35922] hover:bg-[#E35922] hover:text-white"

@@ -74,19 +74,19 @@ const PopularItemsSection = ({ activeCategory = "All", onViewAll }) => {
   };
 
   return (
-    <section className="w-full px-4 sm:px-8 lg:px-30 mt-10" dir="ltr">
-      <div className="flex items-center justify-between gap-4 mb-7">
-        <div className="inline-flex items-center mt-10 gap-2 bg-savora-amber/20 px-3.5 py-1.5 rounded-full mb-5">
-            <span className="w-2 h-2 rounded-full bg-savora-amber"></span>
-            <span className="font-sans text-[18px] font-medium text-savora-amber leading-none">
-              Popular Items
-            </span>
-          </div>
+    <section className="w-full px-4 sm:px-6 md:px-10 lg:px-30 mt-8 sm:mt-10 overflow-x-clip" dir="ltr">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 mb-5 sm:mb-7">
+        <div className="inline-flex items-center mt-6 sm:mt-10 gap-2 bg-savora-amber/20 px-3.5 py-1.5 rounded-full mb-3 sm:mb-5">
+          <span className="w-2 h-2 rounded-full bg-savora-amber shrink-0"></span>
+          <span className="font-sans text-[15px] sm:text-[18px] font-medium text-savora-amber leading-none">
+            Popular Items
+          </span>
+        </div>
 
         <button
           type="button"
           onClick={onViewAll}
-          className="inline-flex items-center gap-1.5 font-dmsans font-bold text-[14px] sm:text-[15px] text-savora-amber hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1.5 font-dmsans font-bold text-[14px] sm:text-[15px] text-savora-amber hover:underline cursor-pointer shrink-0"
         >
           <span>View All</span>
           <span aria-hidden="true">→</span>
@@ -94,7 +94,12 @@ const PopularItemsSection = ({ activeCategory = "All", onViewAll }) => {
       </div>
 
       {popularItems.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
+        <div
+          className="w-full grid gap-5 sm:gap-7"
+          style={{
+            gridTemplateColumns: "repeat(auto-fill, minmax(235px, 1fr))",
+          }}
+        >
           {popularItems.map((product) => (
             <ProductCard
               key={product.id}

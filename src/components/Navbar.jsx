@@ -77,7 +77,7 @@ export default function Navbar({ cartCount: propCartCount, user: propUser }) {
   return (
     <header className="sticky top-0 z-50 w-full pt-7 px-4">
       <nav
-        className={`max-w-[1200px] mx-auto h-[94px] rounded-full px-8 md:px-11 flex items-center justify-between relative transition-all duration-300 ${
+        className={`max-w-300 mx-auto h-23.5 rounded-full px-8 md:px-11 flex items-center justify-between relative transition-all duration-300 ${
           isScrolled
             ? 'bg-white/85 backdrop-blur-md shadow-[0_14px_30px_rgba(0,0,0,0.18)]'
             : 'bg-white shadow-[0_12px_25px_0_rgba(0,0,0,0.16)]'
@@ -88,7 +88,7 @@ export default function Navbar({ cartCount: propCartCount, user: propUser }) {
           <img
             src={SavoraLogo}
             alt="Savora Logo"
-            className="h-11 md:h-12 w-auto object-contain block -translate-y-[4px]"
+            className="h-11 md:h-12 w-auto object-contain block -translate-y-1"
           />
         </Link>
 
@@ -131,7 +131,7 @@ export default function Navbar({ cartCount: propCartCount, user: propUser }) {
           >
             <ShoppingCart size={25} strokeWidth={2} />
             {computedCartCount > 0 && (
-              <span className="absolute -top-2 -right-2.5 bg-savora-red text-white text-[11px] font-bold min-w-[19px] h-[19px] px-1 rounded-full flex items-center justify-center leading-none">
+              <span className="absolute -top-2 -right-2.5 bg-savora-red text-white text-[11px] font-bold min-w-4.75 h-4.75 px-1 rounded-full flex items-center justify-center leading-none">
                 {computedCartCount}
               </span>
             )}
@@ -143,11 +143,11 @@ export default function Navbar({ cartCount: propCartCount, user: propUser }) {
               className={`hidden sm:inline-flex items-center gap-2 font-sans font-medium text-[15px] px-5 py-2.5 rounded-full transition-all cursor-pointer ${
                 isPathActive('/profile')
                   ? 'bg-savora-orange text-white shadow-sm'
-                  : 'bg-[#F7F3E8] hover:bg-savora-orange text-savora-black hover:text-white border border-savora-orange/30'
+                  : 'bg-savora-cream hover:bg-savora-orange text-savora-black hover:text-white border border-savora-orange/30'
               }`}
             >
               <User size={17} strokeWidth={2.2} />
-              <span className="max-w-[120px] truncate">{profileLabel}</span>
+              <span className="max-w-30 truncate">{profileLabel}</span>
             </Link>
           ) : (
             <button
@@ -172,7 +172,7 @@ export default function Navbar({ cartCount: propCartCount, user: propUser }) {
 
         {/* Mobile Dropdown Menu */}
         {isMobileMenuOpen && (
-          <div className="absolute top-[106px] left-0 right-0 bg-white rounded-3xl shadow-xl p-6 flex flex-col gap-4 md:hidden z-50">
+          <div className="absolute top-26.5 left-0 right-0 bg-white rounded-3xl shadow-xl p-6 flex flex-col gap-4 md:hidden z-50">
             {navLinks.map((link) => {
               const active = isPathActive(link.path);
               return (

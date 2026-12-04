@@ -171,7 +171,7 @@ const MenuPage = () => {
           </p>
         </div>
 
-        <div className="w-full h-[64px] sm:h-[82px] bg-white rounded-[16px] shadow-[0_4px_12px_0_rgba(0,0,0,0.25)] relative flex items-center px-3.5 sm:px-6 mb-6 sm:mb-9">
+        <div className="w-full h-[60px] sm:h-[82px] bg-white rounded-[16px] shadow-[0_4px_12px_0_rgba(0,0,0,0.25)] relative flex items-center px-3 sm:px-6 mb-6 sm:mb-9">
           <button
             onClick={handleClearSearch}
             className="text-gray-400 hover:text-gray-600 focus:outline-none mr-2 sm:mr-4 z-10 transition-colors shrink-0 cursor-pointer"
@@ -205,13 +205,13 @@ const MenuPage = () => {
                 handleSearchSubmit();
               }
             }}
-            className="w-full bg-transparent border-none focus:outline-none text-left text-gray-800 placeholder-gray-400 font-dmsans text-[15px] sm:text-[20px] lg:text-[22px] leading-[100%] pr-[96px] sm:pr-36 lg:pr-40"
+            className="w-full min-w-0 bg-transparent border-none focus:outline-none text-left text-gray-800 placeholder-gray-400 font-dmsans text-[14px] sm:text-[20px] lg:text-[22px] leading-[100%] pr-[92px] sm:pr-36 lg:pr-40"
           />
 
           <button
             type="button"
             onClick={handleSearchSubmit}
-            className="absolute right-2.5 sm:right-4 bg-savora-orange hover:bg-[#cf4d1b] text-white w-[88px] sm:w-[120px] lg:w-[136px] h-[44px] sm:h-[54px] rounded-[12px] sm:rounded-[16px] font-dmsans text-[13px] sm:text-[15px] font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-all z-10 shadow-sm cursor-pointer"
+            className="absolute right-2.5 sm:right-4 bg-savora-orange hover:bg-[#cf4d1b] text-white w-[84px] sm:w-[120px] lg:w-[136px] h-[42px] sm:h-[54px] rounded-[12px] sm:rounded-[16px] font-dmsans text-[13px] sm:text-[15px] font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-all z-10 shadow-sm cursor-pointer"
           >
             <span>Search</span>
             <svg
@@ -232,7 +232,7 @@ const MenuPage = () => {
         </div>
 
         <div className="w-full max-w-[1286px] flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-4 xl:gap-[30px] mb-7 sm:mb-8 py-2 xl:py-4">
-          <div className="w-full flex items-center justify-start xl:justify-center flex-wrap gap-3 sm:gap-[20px] xl:gap-[30px] py-2 px-1">
+          <div className="w-full flex items-center justify-start xl:justify-center flex-wrap gap-2.5 sm:gap-[20px] xl:gap-[30px] py-2 px-1">
             {categories.map((cat) => {
               const isActive = selectedCategory === cat.id;
               return (
@@ -241,7 +241,7 @@ const MenuPage = () => {
                   type="button"
                   aria-pressed={isActive}
                   onClick={() => setSelectedCategory(cat.id)}
-                  className={`group h-[58px] px-5 rounded-[50px] text-[16px] sm:text-[18px] font-sans font-bold flex items-center justify-center gap-3 cursor-pointer border whitespace-nowrap transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-savora-orange/40 shrink-0 ${
+                  className={`group h-[48px] sm:h-[58px] px-4 sm:px-5 rounded-[50px] text-[15px] sm:text-[18px] font-sans font-bold flex items-center justify-center gap-2 sm:gap-3 cursor-pointer border whitespace-nowrap transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-savora-orange/40 shrink-0 ${
                     isActive
                       ? 'bg-savora-orange text-white border-savora-orange shadow-[0_6px_16px_rgba(227,89,34,0.28)]'
                       : 'bg-white text-savora-gray-text border-savora-border/40 hover:border-savora-orange hover:text-savora-black hover:-translate-y-0.5 hover:shadow-xs'
@@ -258,7 +258,7 @@ const MenuPage = () => {
             })}
           </div>
 
-          <div className="relative w-full sm:w-[210px] h-[50px] sm:h-[58px] shrink-0 self-end xl:self-auto">
+          <div className="relative w-full sm:w-[210px] h-[48px] sm:h-[58px] shrink-0 self-end xl:self-auto">
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
@@ -288,7 +288,12 @@ const MenuPage = () => {
 
         {sortedProducts.length > 0 ? (
           <>
-            <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-5 gap-y-8 sm:gap-x-7 sm:gap-y-11 lg:gap-x-[42px] lg:gap-y-[56px]">
+            <div
+              className="w-full grid gap-x-5 gap-y-7 sm:gap-x-7 sm:gap-y-10 lg:gap-x-8 lg:gap-y-12"
+              style={{
+                gridTemplateColumns: 'repeat(auto-fill, minmax(235px, 1fr))',
+              }}
+            >
               {visibleProducts.map((product) => (
                 <ProductCard
                   key={product.id}
@@ -303,7 +308,7 @@ const MenuPage = () => {
               <button
                 type="button"
                 onClick={handleLoadMore}
-                className="mt-[100px] w-[265px] h-[63px] rounded-[50px] border-2 border-savora-orange bg-transparent text-savora-orange hover:bg-savora-orange hover:text-white font-dmsans font-semibold text-[16px] flex items-center justify-center transition-all cursor-pointer"
+                className="mt-12 sm:mt-[100px] w-full max-w-[265px] h-[54px] sm:h-[63px] rounded-[50px] border-2 border-savora-orange bg-transparent text-savora-orange hover:bg-savora-orange hover:text-white font-dmsans font-semibold text-[15px] sm:text-[16px] flex items-center justify-center transition-all cursor-pointer"
               >
                 Load More Dishes
               </button>
